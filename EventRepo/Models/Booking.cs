@@ -33,18 +33,14 @@
         /// <summary>
         /// Конструктор для создания экземпляра класса Booking
         /// </summary>
-        /// <param name="id">Идентификатор брони</param>
         /// <param name="eventId">Идентификатор события, к которому относится бронь</param>
-        /// <param name="status">Текущий статус брони</param>
-        /// <param name="createdAt">Время создания брони</param>
-        /// <param name="processedAt">Время обработки брони</param>
-        public Booking(Guid id, Guid eventId, BookingStatus status, DateTime createdAt, DateTime? processedAt)
+        public Booking(Guid eventId)
         {
-            Id = id;
+            Id = Guid.NewGuid();
             EventId = eventId;
-            Status = status;
-            CreatedAt = createdAt;
-            ProcessedAt = processedAt;
+            Status = BookingStatus.Pending;
+            CreatedAt = DateTime.Today;
+            ProcessedAt = null;
         }
     }
 }
