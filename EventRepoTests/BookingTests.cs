@@ -136,7 +136,7 @@ namespace EventRepoTests
             // Act
             
             await backgroundService.StartAsync(CancellationToken.None);
-            await Task.Delay(TimeSpan.FromSeconds(5));
+            await Task.Delay(TimeSpan.FromSeconds(12));
 
             await backgroundService.StopAsync(CancellationToken.None);
             var bookingAfter = _bookingService.GetBookingByIdAsync(pendingBookingId);

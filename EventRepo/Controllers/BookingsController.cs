@@ -27,7 +27,7 @@ namespace EventRepo.Controllers
         [ProducesResponseType(typeof(ApiResult), StatusCodes.Status404NotFound)]
         [Produces("application/json")]
         [HttpGet("{id:Guid}")]
-        public ActionResult<ApiBaseResult> GetBookingById(Guid id)
+        public ActionResult<ApiBaseResult> GetBookingById([FromRoute] Guid id)
         {
             var booking = _bookingService.GetBookingByIdAsync(id);
 
