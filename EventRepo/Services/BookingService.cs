@@ -1,7 +1,5 @@
 ﻿using EventRepo.Interfaces;
 using EventRepo.Models;
-using EventRepo.Models.DTO;
-using Microsoft.AspNetCore.Mvc.Diagnostics;
 using System.Collections.Concurrent;
 
 namespace EventRepo.Services

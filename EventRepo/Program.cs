@@ -29,7 +29,7 @@ namespace EventRepo
                     var response = new ApiResult
                     {
                         Success = false,
-                        StatusCode = System.Net.HttpStatusCode.BadRequest,
+                        StatusCode = HttpStatusCode.BadRequest,
                         Message = $"Ошибка валидации: {errorMessage}"
                     };
 
