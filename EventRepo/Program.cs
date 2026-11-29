@@ -29,7 +29,7 @@ namespace EventRepo
                     var response = new ApiResult
                     {
                         Success = false,
-                        StatusCode = System.Net.HttpStatusCode.BadRequest,
+                        StatusCode = HttpStatusCode.BadRequest,
                         Message = $"Ошибка валидации: {errorMessage}"
                     };
 
@@ -38,6 +38,8 @@ namespace EventRepo
             });
 
             builder.Services.AddSingleton<IEventService>(_ => new EventService());
+            builder.Services.AddSingleton<IBookingService, BookingService>();
+            builder.Services.AddHostedService<BookingBackgroundService>();
 
             builder.Services.AddSwaggerGen(options =>
             {

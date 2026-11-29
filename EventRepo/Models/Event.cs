@@ -38,7 +38,6 @@
         /// <param name="description">Описание события</param>
         /// <param name="startAt">Время начала события</param>
         /// <param name="endAt">Время завершения события</param>
-        // /// <exception cref="ArgumentException">Исключение при неправильном указании времени события</exception>
         public Event(Guid id, string title, string description, DateTime startAt, DateTime endAt) 
         {
             Id = id; 
