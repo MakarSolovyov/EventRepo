@@ -1,4 +1,5 @@
 ﻿using EventRepo.Models;
+using EventRepo.Models.DTO;
 
 namespace EventRepo.Interfaces
 {
@@ -6,5 +7,7 @@ namespace EventRepo.Interfaces
     {
         Booking? CreateBookingAsync(Guid eventId);
         Booking? GetBookingByIdAsync(Guid bookingId);
+        IEnumerable<Booking> GetPendingBookings();
+        bool UpdateBooking(Booking booking);
     }
 }

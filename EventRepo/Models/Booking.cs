@@ -33,6 +33,23 @@
         /// <summary>
         /// Конструктор для создания экземпляра класса Booking
         /// </summary>
+        /// <param name="id">Идентификатор брони</param>
+        /// <param name="eventId">Идентификатор события, к которому относится бронь</param>
+        /// <param name="status">Текущий статус брони</param>
+        /// <param name="createdAt">Время создания брони</param>
+        /// <param name="processedAt">Время обработки брони</param>
+        public Booking(Guid id, Guid eventId, BookingStatus status, DateTime createdAt, DateTime? processedAt)
+        {
+            Id = id;
+            EventId = eventId;
+            Status = status;
+            CreatedAt = createdAt;
+            ProcessedAt = processedAt;
+        }
+
+        /// <summary>
+        /// Конструктор для создания экземпляра класса Booking по идентификатору события
+        /// </summary>
         /// <param name="eventId">Идентификатор события, к которому относится бронь</param>
         public Booking(Guid eventId)
         {
