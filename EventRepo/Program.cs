@@ -38,7 +38,7 @@ namespace EventRepo
             });
 
             builder.Services.AddSingleton<IEventService>(_ => new EventService());
-            builder.Services.AddSingleton<IBookingService>(_ => new BookingService());
+            builder.Services.AddSingleton<IBookingService, BookingService>();
             builder.Services.AddHostedService<BookingBackgroundService>();
 
             builder.Services.AddSwaggerGen(options =>

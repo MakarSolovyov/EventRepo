@@ -25,7 +25,7 @@ namespace EventRepo.Services
 
                     foreach (var booking in pendingBookings) 
                     {
-                        await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                        await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
 
                         var processedBooking = new Booking(booking.Id, booking.EventId,
                             BookingStatus.Confirmed, booking.CreatedAt, DateTime.Now);

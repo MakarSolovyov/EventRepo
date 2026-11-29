@@ -170,19 +170,34 @@ namespace EventRepo.Controllers
         [HttpPost("{eventId:Guid}/book")]
         public ActionResult<ApiBaseResult> CreateBooking([FromRoute] Guid eventId)
         {
-            var ev = _eventService.GetEventById(eventId);
+            try
+            {
+                var newBooking = _bookingService.CreateBookingAsync(eventId);
 
-            if (ev is null)
-                return NotFound(new ApiResult
+                if (newBooking is null)
                 {
-                    Success = false,
-                    StatusCode = HttpStatusCode.NotFound,
-                    Message = $"Событие с указанным ID = {eventId} не существует"
-                });
+                    return NotFound(new ApiResult
+                    {
+                        Success = false,
+                        StatusCode = HttpStatusCode.NotFound,
+                        Message = $"Событие с указанным ID = {eventId} не существует"
+                    });
+                }
 
-            var newBooking = _bookingService.CreateBookingAsync(eventId);
-
-            if (newBooking is null)
+                return AcceptedAtAction(
+                    nameof(BookingsController.GetBookingById),
+                    "Bookings",
+                    new { id = newBooking.Id },
+                    new ApiResult<Booking>
+                    {
+                        Data = newBooking,
+                        Success = true,
+                        StatusCode = HttpStatusCode.Accepted,
+                        Message = "Добавлена новая бронь"
+                    });
+            }
+            catch (InvalidOperationException)
+            {
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
                     new ApiResult
@@ -191,18 +206,7 @@ namespace EventRepo.Controllers
                         StatusCode = HttpStatusCode.InternalServerError,
                         Message = "Не удалось создать бронь: сгенерированный идентфиикатор уже существует"
                     });
-
-            return AcceptedAtAction(
-                nameof(BookingsController.GetBookingById),
-                "Bookings",
-                new { id = newBooking.Id },
-                new ApiResult<Booking>
-                {
-                    Data = newBooking,
-                    Success = true,
-                    StatusCode = HttpStatusCode.Accepted,
-                    Message = "Добавлена новая бронь"
-                });
+            }
         }
     }
 }

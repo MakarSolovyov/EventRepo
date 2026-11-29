@@ -8,17 +8,34 @@ namespace EventRepo.Services
     public class BookingService : IBookingService
     {
         private readonly ConcurrentDictionary<Guid, Booking> _bookings = new();
+        private readonly IEventService _eventService;
 
-        public BookingService() { }
+        public BookingService(IEventService eventService)
+        {
+            _eventService = eventService;
+        }
+
+        public BookingService(IEventService eventService, IEnumerable<Booking> bookings)
+        {
+            _eventService = eventService;
+
+            foreach (var booking in bookings)
+            {
+                _bookings[booking.Id] = booking;
+            }
+        }
 
         public Booking? CreateBookingAsync(Guid eventId)
         {
+            if (_eventService.GetEventById(eventId) is null)
+                return null;
+
             var newBooking = new Booking(eventId);
 
             if (_bookings.TryAdd(newBooking.Id, newBooking))
                 return newBooking;
 
-            return null;
+            throw new InvalidOperationException("Не удалось сгенерировать уникальный идентификатор брони.");
         }
 
         public Booking? GetBookingByIdAsync(Guid bookingId)
