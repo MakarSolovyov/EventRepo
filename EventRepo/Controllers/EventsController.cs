@@ -11,10 +11,12 @@ namespace EventRepo.Controllers
     public class EventsController : ControllerBase
     {
         private readonly IEventService _eventService;
+        private readonly IBookingService _bookingService;
 
-        public EventsController(IEventService eventService) 
+        public EventsController(IEventService eventService, IBookingService bookingService) 
         {
             _eventService = eventService;
+            _bookingService = bookingService;
         }
 
         /// <summary>
@@ -58,7 +60,7 @@ namespace EventRepo.Controllers
                 {
                     Success = false,
                     StatusCode = HttpStatusCode.NotFound,
-                    Message = $"Объект с указанным ID = {id} не существует"
+                    Message = $"Событие с указанным ID = {id} не существует"
                 });
 
             return Ok(new ApiResult<Event>
@@ -66,7 +68,7 @@ namespace EventRepo.Controllers
                 Data = ev,
                 Success = true,
                 StatusCode = HttpStatusCode.OK,
-                Message = "Получено событие с указанным ID"
+                Message = $"Получено событие с указанным ID = {id}"
             });
         }
 
@@ -122,7 +124,7 @@ namespace EventRepo.Controllers
                 {
                     Success = false,
                     StatusCode = HttpStatusCode.NotFound,
-                    Message = $"Объект с указанным ID = {id} не существует"
+                    Message = $"Событие с указанным ID = {id} не существует"
                 });
 
             return NoContent();
@@ -146,11 +148,64 @@ namespace EventRepo.Controllers
                 {
                     Success = false,
                     StatusCode = HttpStatusCode.NotFound,
-                    Message = $"Объект с указанным ID = {id} не существует"
+                    Message = $"Событие с указанным ID = {id} не существует"
                 });
             }
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Метод создает бронирование указанного события в коллекции
+        /// </summary>
+        /// <param name="eventId">Идентификатор события, к которому относится бронь</param>
+        /// <response code="202">Возвращается JSON-структура ApiResult&lt;Booking&gt; с деталями брони</response>
+        /// <response code="500">Возвращается JSON-структура ApiResult с деталями ошибки</response>
+        /// <response code="404">Возвращается JSON-структура ApiResult с деталями ошибки</response>
+        [ProducesResponseType(typeof(ApiResult<Booking>), StatusCodes.Status202Accepted)]
+        [ProducesResponseType(typeof(ApiResult), StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(typeof(ApiResult), StatusCodes.Status404NotFound)]
+        [Produces("application/json")]
+        [HttpPost("{eventId:Guid}/book")]
+        public async Task<ActionResult<ApiBaseResult>> CreateBooking([FromRoute] Guid eventId)
+        {
+            try
+            {
+                var newBooking = await _bookingService.CreateBookingAsync(eventId);
+
+                if (newBooking is null)
+                {
+                    return NotFound(new ApiResult
+                    {
+                        Success = false,
+                        StatusCode = HttpStatusCode.NotFound,
+                        Message = $"Событие с указанным ID = {eventId} не существует"
+                    });
+                }
+
+                return AcceptedAtAction(
+                    nameof(BookingsController.GetBookingById),
+                    "Bookings",
+                    new { id = newBooking.Id },
+                    new ApiResult<Booking>
+                    {
+                        Data = newBooking,
+                        Success = true,
+                        StatusCode = HttpStatusCode.Accepted,
+                        Message = "Добавлена новая бронь"
+                    });
+            }
+            catch (InvalidOperationException)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new ApiResult
+                    {
+                        Success = false,
+                        StatusCode = HttpStatusCode.InternalServerError,
+                        Message = "Не удалось создать бронь: сгенерированный идентфиикатор уже существует"
+                    });
+            }
         }
     }
 }

@@ -7,11 +7,10 @@ namespace EventRepoTests
     public class EventTests
     {
         private readonly EventService _eventService;
-        private readonly List<Event> _events;
 
         public EventTests()
         {
-            _events =
+            List<Event> events =
             [
                 new Event(
                     Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"),
@@ -33,7 +32,7 @@ namespace EventRepoTests
                     new DateTime(2026, 1, 1, 13, 0, 0))
             ];
 
-            _eventService = new EventService(_events);
+            _eventService = new EventService(events);
         }
 
         [Fact]
