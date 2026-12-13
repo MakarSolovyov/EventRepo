@@ -59,5 +59,13 @@ namespace EventRepo.Services
         {
             return _bookings.Values.Where(book => book.Status == BookingStatus.Pending);
         }
+
+        public void ReleaseReservedSeat(Event ev)
+        {
+            lock (_bookingLock)
+            {
+                ev.ReleaseSeats();
+            }
+        }
     }
 }

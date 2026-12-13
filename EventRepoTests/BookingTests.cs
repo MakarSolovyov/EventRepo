@@ -1,4 +1,6 @@
-﻿using EventRepo.Models;
+﻿using EventRepo.Exceptions;
+using EventRepo.Interfaces;
+using EventRepo.Models;
 using EventRepo.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -40,19 +42,19 @@ namespace EventRepoTests
                     "Новое событие 1",
                     "Описание события 1",
                     new DateTime(2026, 1, 1, 10, 0, 0),
-                    new DateTime(2026, 1, 1, 11, 0, 0)),
+                    new DateTime(2026, 1, 1, 11, 0, 0), 10),
                 new Event(
                     Guid.Parse("c4e2a8b6-1f3d-4a9e-8b7c-5d2e6f1a3c9b"),
                     "Новое событие 2",
                     "Описание события 2",
                     new DateTime(2026, 1, 1, 11, 0, 0),
-                    new DateTime(2026, 1, 1, 12, 0, 0)),
+                    new DateTime(2026, 1, 1, 12, 0, 0), 10),
                 new Event(
                     Guid.Parse("2a8f5c1e-9d4b-4f7a-b3e6-8c1d5a2f7e4b"),
                     "Новое событие 3",
                     "Описание события 3",
                     new DateTime(2026, 1, 1, 12, 0, 0),
-                    new DateTime(2026, 1, 1, 13, 0, 0))
+                    new DateTime(2026, 1, 1, 13, 0, 0), 5)
             ];
 
             _eventService = new EventService(events);
@@ -122,14 +124,14 @@ namespace EventRepoTests
         {
             // Arrange
 
-            using var backgroundService = new BookingBackgroundService(_bookingService,
+            using var backgroundService = new BookingBackgroundService(_bookingService, _eventService,
                 NullLogger<BookingBackgroundService>.Instance);
 
             var pendingBookingId = Guid.Parse("c4e2a8b6-1f3d-4a9e-8b7c-5d2e6f1a3c9b");
             var expectedBookingStatus = BookingStatus.Confirmed;
 
             // Act
-            
+
             await backgroundService.StartAsync(CancellationToken.None);
             await Task.Delay(TimeSpan.FromSeconds(12));
 
@@ -159,7 +161,7 @@ namespace EventRepoTests
         {
             // Arrange
             var deletedEventId = Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c");
-            
+
             // Могу выполнить тут данное действие, т.к. покрыл его отдельным тестом
             var isDeleted = _eventService.DeleteEvent(deletedEventId);
             Assert.True(isDeleted);
@@ -177,14 +179,13 @@ namespace EventRepoTests
         {
             // Arrange
             var missingBookingId = Guid.NewGuid();
-            
+
             // Act
             var booking = await _bookingService.GetBookingByIdAsync(missingBookingId);
 
             // Assert
             Assert.Null(booking);
         }
-
 
         [Fact]
         public void Confirm_WhenPending_SetsConfirmedStatusAndProcessedAt()
@@ -214,6 +215,160 @@ namespace EventRepoTests
             // Assert
             Assert.Equal(BookingStatus.Rejected, booking.Status);
             Assert.Equal(processedAt, booking.ProcessedAt);
+        }
+
+        [Fact]
+        public async Task CreateBooking_WhenSeatIsAvailable_DecreasesAvailableSeats()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"));
+            var prevSeatsNumber = ev.AvailableSeats;
+
+            // Act
+            var newBooking = await _bookingService.CreateBookingAsync(ev.Id);
+
+            // Assert
+            Assert.NotNull(newBooking);
+            Assert.Equal(ev.Id, newBooking.EventId);
+            Assert.Equal(prevSeatsNumber - 1, ev.AvailableSeats);
+        }
+
+        [Fact]
+        public async Task CreateBookings_UpToCapacity_ShouldReturnUniqueIdsAndRejectsNextRequest()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"));
+            var bookings = new List<Booking>();
+            var bookingNumber = ev.TotalSeats;
+            var availableSeatNumber = 0;
+
+            // Act
+            for (var i = 0; i < bookingNumber; i++)
+            {
+                var booking = await _bookingService.CreateBookingAsync(ev.Id);
+
+                Assert.NotNull(booking);
+                bookings.Add(booking);
+            }
+
+            // Assert
+            Assert.Equal(bookingNumber, bookings.Select(booking => booking.Id).Distinct().Count());
+            Assert.Equal(availableSeatNumber, ev.AvailableSeats);
+        }
+
+        [Fact]
+        public async Task CreateBooking_WhenNoSeatsAreAvailable_ShouldThrowNoAvailableSeatsException()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"));
+            Assert.True(ev.TryReserveSeats(ev.TotalSeats));
+
+            // Act and Assert
+            await Assert.ThrowsAsync<NoAvailableSeatsException>(() => _bookingService.CreateBookingAsync(ev.Id));
+
+            Assert.Equal(0, ev.AvailableSeats);
+        }
+
+        // Тест на бронирование для несуществующего события уже есть - CreateBooking_MissingEvent_ShouldReturnNull
+
+        // Тест на бронирование при отсутствии мест уже есть - CreateBooking_WhenNoSeatsAreAvailable_ShouldThrowNoAvailableSeatsException
+
+        [Theory]
+        [InlineData(true, BookingStatus.Confirmed)]
+        [InlineData(false, BookingStatus.Rejected)]
+        public void ProcessBooking_WhenPending_SetsStatusAndProcessedAt(bool confirm, BookingStatus expectedStatus)
+        {
+            // Arrange
+            var booking = new Booking(Guid.NewGuid());
+            var processedAt = booking.CreatedAt.AddMinutes(1);
+
+            // Act
+            if (confirm)
+                booking.Confirm(processedAt);
+            else
+                booking.Reject(processedAt);
+
+            // Assert
+            Assert.Equal(expectedStatus, booking.Status);
+            Assert.Equal(processedAt, booking.ProcessedAt);
+        }
+
+        [Fact]
+        public async Task RejectAndReleaseSeat_RestoresAvailabilityAndAllowsAnotherBooking()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"));
+            var availableSeatNumber = ev.AvailableSeats;
+
+            // Act
+            var firstBooking = await _bookingService.CreateBookingAsync(ev.Id);
+            firstBooking.Reject(firstBooking.CreatedAt.AddMinutes(1));
+            _bookingService.ReleaseReservedSeat(ev);
+
+            // Assert
+            Assert.Equal(BookingStatus.Rejected, firstBooking.Status);
+            Assert.Equal(availableSeatNumber, ev.AvailableSeats);
+            
+            // Act
+            var secondBooking = await _bookingService.CreateBookingAsync(ev.Id);
+
+            // Assert
+            Assert.Equal(ev.Id, secondBooking.EventId);
+            Assert.NotEqual(firstBooking.Id, secondBooking.Id);
+            Assert.Equal(availableSeatNumber - 1, ev.AvailableSeats);
+        }
+
+        [Fact]
+        public async Task CreateBookings_ConcurrentRequests_PreventsOverbooking()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("2a8f5c1e-9d4b-4f7a-b3e6-8c1d5a2f7e4b"));
+            var requestNumber = 20;
+
+            // Act
+            var requests = Enumerable.Range(0, requestNumber)
+                .Select(_ => Task.Run(async () =>
+                {
+                    try
+                    {
+                        var booking = await _bookingService.CreateBookingAsync(ev.Id);
+                        Assert.NotNull(booking);
+                        return true;
+                    }
+                    catch (NoAvailableSeatsException)
+                    {
+                        return false;
+                    }
+                })).ToArray();
+
+            var results = await Task.WhenAll(requests);
+
+            // Assert
+            Assert.Equal(5, results.Count(succeeded => succeeded));
+            Assert.Equal(15, results.Count(succeeded => !succeeded));
+            Assert.Equal(0, ev.AvailableSeats);
+        }
+
+        [Fact]
+        public async Task CreateBookings_ConcurrentRequests_ShouldReturnUniqueIds()
+        {
+            // Arrange
+            var ev = _eventService.GetEventById(Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c"));
+            var requestNumber = 10;
+
+            // Act
+            var requests = Enumerable.Range(0, 10)
+                .Select(_ => Task.Run(async () =>
+                {
+                    return await _bookingService.CreateBookingAsync(ev.Id);
+                })).ToArray();
+
+            var bookings = await Task.WhenAll(requests);
+
+            // Assert
+            Assert.All(bookings, booking => Assert.NotNull(booking));
+            Assert.Equal(requestNumber, bookings.Select(booking => booking!.Id).Distinct().Count());
+            Assert.Equal(0, ev.AvailableSeats);
         }
     }
 }

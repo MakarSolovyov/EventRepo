@@ -47,7 +47,8 @@ namespace EventRepoTests
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
             var expectedTitle = "Новое событие";
 
@@ -154,7 +155,8 @@ namespace EventRepoTests
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
 
             // Act
@@ -177,7 +179,8 @@ namespace EventRepoTests
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
 
             // Act
@@ -270,7 +273,8 @@ namespace EventRepoTests
                     Title = $"Новое событие {i}",
                     Description = $"Описание события {i}",
                     StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                    EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                    EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                    TotalSeats = 10
                 });
             }
             var expectedTotalCount = 14;
