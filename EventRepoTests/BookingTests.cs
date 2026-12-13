@@ -1,11 +1,6 @@
-﻿using EventRepo.Interfaces;
-using EventRepo.Models;
-using EventRepo.Models.DTO;
+﻿using EventRepo.Models;
 using EventRepo.Services;
 using Microsoft.Extensions.Logging.Abstractions;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace EventRepoTests
 {
@@ -65,7 +60,7 @@ namespace EventRepoTests
         }
 
         [Fact]
-        public void CreateBooking_NewEvent_ShouldReturnNewBookingInfo()
+        public async Task CreateBooking_NewEvent_ShouldReturnNewBookingInfo()
         {
             // Arrange
             var expectedEventId = Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c");
@@ -77,7 +72,7 @@ namespace EventRepoTests
 
             // Act
 
-            var result = _bookingService.CreateBookingAsync(existedEvent!.Id);
+            var result = await _bookingService.CreateBookingAsync(existedEvent!.Id);
 
             // Assert
             Assert.NotNull(result);
@@ -86,14 +81,14 @@ namespace EventRepoTests
         }
 
         [Fact]
-        public void CreateBookingsByOneEvent_ExistingEvent_ShouldReturnsUniqueIds()
+        public async Task CreateBookingsByOneEvent_ExistingEvent_ShouldReturnsUniqueIds()
         {
             // Arrange
             var expectedEventId = Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c");
 
             // Act
-            var result1 = _bookingService.CreateBookingAsync(expectedEventId);
-            var result2 = _bookingService.CreateBookingAsync(expectedEventId);
+            var result1 = await _bookingService.CreateBookingAsync(expectedEventId);
+            var result2 = await _bookingService.CreateBookingAsync(expectedEventId);
 
             // Assert
             Assert.NotNull(result1);
@@ -104,7 +99,7 @@ namespace EventRepoTests
         }
 
         [Fact]
-        public void GetBookingById_ExistingId_ShouldReturnBookingInfo()
+        public async Task GetBookingById_ExistingId_ShouldReturnBookingInfo()
         {
             // Arrange
             var expectedBooking = new Booking(
@@ -115,7 +110,7 @@ namespace EventRepoTests
                     new DateTime(2026, 1, 1, 11, 0, 0));
 
             // Act
-            var result = _bookingService.GetBookingByIdAsync(expectedBooking.Id);
+            var result = await _bookingService.GetBookingByIdAsync(expectedBooking.Id);
 
             // Assert
             Assert.NotNull(result);
@@ -139,7 +134,7 @@ namespace EventRepoTests
             await Task.Delay(TimeSpan.FromSeconds(12));
 
             await backgroundService.StopAsync(CancellationToken.None);
-            var bookingAfter = _bookingService.GetBookingByIdAsync(pendingBookingId);
+            var bookingAfter = await _bookingService.GetBookingByIdAsync(pendingBookingId);
 
             // Assert
             Assert.Equal(expectedBookingStatus, bookingAfter!.Status);
@@ -147,20 +142,20 @@ namespace EventRepoTests
         }
 
         [Fact]
-        public void CreateBooking_MissingEvent_ShouldReturnNull()
+        public async Task CreateBooking_MissingEvent_ShouldReturnNull()
         {
             // Arrange
             var missingEventId = Guid.NewGuid();
 
             // Act
-            var result = _bookingService.CreateBookingAsync(missingEventId);
+            var result = await _bookingService.CreateBookingAsync(missingEventId);
 
             // Assert
             Assert.Null(result);
         }
 
         [Fact]
-        public void CreateBooking_DeletedEvent_ShouldReturnNull()
+        public async Task CreateBooking_DeletedEvent_ShouldReturnNull()
         {
             // Arrange
             var deletedEventId = Guid.Parse("7f3a9c2e-4b1d-4e8f-9a6c-2d5e8b1f3a7c");
@@ -171,23 +166,54 @@ namespace EventRepoTests
 
             // Act
 
-            var result = _bookingService.CreateBookingAsync(deletedEventId);
+            var result = await _bookingService.CreateBookingAsync(deletedEventId);
 
             // Assert
             Assert.Null(result);
         }
 
         [Fact]
-        public void GetBookingById_MissingId_ShouldReturnNull()
+        public async Task GetBookingById_MissingId_ShouldReturnNull()
         {
             // Arrange
             var missingBookingId = Guid.NewGuid();
             
             // Act
-            var booking = _bookingService.GetBookingByIdAsync(missingBookingId);
+            var booking = await _bookingService.GetBookingByIdAsync(missingBookingId);
 
             // Assert
             Assert.Null(booking);
+        }
+
+
+        [Fact]
+        public void Confirm_WhenPending_SetsConfirmedStatusAndProcessedAt()
+        {
+            // Arrange
+            var booking = new Booking(Guid.NewGuid());
+            var processedAt = booking.CreatedAt.AddMinutes(1);
+
+            // Act
+            booking.Confirm(processedAt);
+
+            // Assert
+            Assert.Equal(BookingStatus.Confirmed, booking.Status);
+            Assert.Equal(processedAt, booking.ProcessedAt);
+        }
+
+        [Fact]
+        public void Reject_WhenPending_SetsRejectedStatusAndProcessedAt()
+        {
+            // Arrange
+            var booking = new Booking(Guid.NewGuid());
+            var processedAt = booking.CreatedAt.AddMinutes(1);
+
+            // Act
+            booking.Reject(processedAt);
+
+            // Assert
+            Assert.Equal(BookingStatus.Rejected, booking.Status);
+            Assert.Equal(processedAt, booking.ProcessedAt);
         }
     }
 }

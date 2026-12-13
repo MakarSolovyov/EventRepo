@@ -4,6 +4,7 @@ using EventRepo.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Reflection;
+using System.Text.Json.Serialization;
 
 namespace EventRepo
 {
@@ -13,29 +14,34 @@ namespace EventRepo
         {
             var builder = WebApplication.CreateBuilder(args);
             
-            builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
-            {
-                options.InvalidModelStateResponseFactory = context =>
+            builder.Services.AddControllers()
+                .AddJsonOptions(options =>
                 {
-                    var errors = context.ModelState
-                        .Where(x => x.Value?.Errors.Count > 0)
-                        .SelectMany(x => x.Value!.Errors)
-                        .Select(x => x.ErrorMessage)
-                        .Distinct()
-                        .ToList();
-
-                    var errorMessage = string.Join("; ", errors);
-
-                    var response = new ApiResult
+                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                })
+                .ConfigureApiBehaviorOptions(options =>
+                {
+                    options.InvalidModelStateResponseFactory = context =>
                     {
-                        Success = false,
-                        StatusCode = HttpStatusCode.BadRequest,
-                        Message = $"Ошибка валидации: {errorMessage}"
-                    };
+                        var errors = context.ModelState
+                            .Where(x => x.Value?.Errors.Count > 0)
+                            .SelectMany(x => x.Value!.Errors)
+                            .Select(x => x.ErrorMessage)
+                            .Distinct()
+                            .ToList();
 
-                    return new BadRequestObjectResult(response);
-                };
-            });
+                        var errorMessage = string.Join("; ", errors);
+
+                        var response = new ApiResult
+                        {
+                            Success = false,
+                            StatusCode = HttpStatusCode.BadRequest,
+                            Message = $"Ошибка валидации: {errorMessage}"
+                        };
+
+                        return new BadRequestObjectResult(response);
+                    };
+                });
 
             builder.Services.AddSingleton<IEventService>(_ => new EventService());
             builder.Services.AddSingleton<IBookingService, BookingService>();

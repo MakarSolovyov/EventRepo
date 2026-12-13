@@ -56,8 +56,24 @@
             Id = Guid.NewGuid();
             EventId = eventId;
             Status = BookingStatus.Pending;
-            CreatedAt = DateTime.Today;
+            CreatedAt = DateTime.Now;
             ProcessedAt = null;
+        }
+
+        public void Confirm(DateTime processedAt)
+        {
+            ChangeStatus(BookingStatus.Confirmed, processedAt);
+        }
+
+        public void Reject(DateTime processedAt)
+        {
+            ChangeStatus(BookingStatus.Rejected, processedAt);
+        }
+
+        private void ChangeStatus(BookingStatus status, DateTime processedAt)
+        {
+            ProcessedAt = processedAt;
+            Status = status;
         }
     }
 }

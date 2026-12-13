@@ -1,5 +1,4 @@
 ﻿using EventRepo.Interfaces;
-using EventRepo.Models;
 
 namespace EventRepo.Services
 {
@@ -23,15 +22,11 @@ namespace EventRepo.Services
                 {
                     var pendingBookings = _bookingService.GetPendingBookings();
 
-                    foreach (var booking in pendingBookings) 
+                    foreach (var booking in pendingBookings)
                     {
                         await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
 
-                        var processedBooking = new Booking(booking.Id, booking.EventId,
-                            BookingStatus.Confirmed, booking.CreatedAt, DateTime.Now);
-
-                        if (!_bookingService.UpdateBooking(processedBooking))
-                            _logger.LogError("Ошибка при обновлении брони");
+                        booking.Confirm(DateTime.Now);
                     }
 
                     await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
@@ -39,7 +34,11 @@ namespace EventRepo.Services
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
                     break;
-                } 
+                }
+                catch (Exception exception) 
+                {
+                    _logger.LogError(exception, $"Ошибка при работе фонового сервиса: {exception.Message}");
+                }
             }
         }
     }

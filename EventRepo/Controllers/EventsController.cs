@@ -1,7 +1,6 @@
 ﻿using EventRepo.Interfaces;
 using EventRepo.Models;
 using EventRepo.Models.DTO;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 
@@ -94,7 +93,7 @@ namespace EventRepo.Controllers
                 {
                     Success = false,
                     StatusCode = HttpStatusCode.Conflict,
-                    Message = $"Событие с указанным ID = {eventDTO} уже существует"
+                    Message = $"Событие с указанным ID уже существует"
                 });
 
             return CreatedAtAction(nameof(GetEventById), new { id = newEvent.Id }, new ApiResult
@@ -168,11 +167,11 @@ namespace EventRepo.Controllers
         [ProducesResponseType(typeof(ApiResult), StatusCodes.Status404NotFound)]
         [Produces("application/json")]
         [HttpPost("{eventId:Guid}/book")]
-        public ActionResult<ApiBaseResult> CreateBooking([FromRoute] Guid eventId)
+        public async Task<ActionResult<ApiBaseResult>> CreateBooking([FromRoute] Guid eventId)
         {
             try
             {
-                var newBooking = _bookingService.CreateBookingAsync(eventId);
+                var newBooking = await _bookingService.CreateBookingAsync(eventId);
 
                 if (newBooking is null)
                 {

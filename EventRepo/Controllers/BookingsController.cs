@@ -1,6 +1,5 @@
 ﻿using EventRepo.Interfaces;
 using EventRepo.Models;
-using EventRepo.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 
@@ -27,9 +26,9 @@ namespace EventRepo.Controllers
         [ProducesResponseType(typeof(ApiResult), StatusCodes.Status404NotFound)]
         [Produces("application/json")]
         [HttpGet("{id:Guid}")]
-        public ActionResult<ApiBaseResult> GetBookingById([FromRoute] Guid id)
+        public async Task<ActionResult<ApiBaseResult>> GetBookingById([FromRoute] Guid id)
         {
-            var booking = _bookingService.GetBookingByIdAsync(id);
+            var booking = await _bookingService.GetBookingByIdAsync(id);
 
             if (booking is null)
                 return NotFound(new ApiResult
