@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using EventRepo.Exceptions;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace EventRepo.Middleware
@@ -68,6 +69,7 @@ namespace EventRepo.Middleware
             ValidationException => StatusCodes.Status400BadRequest,
             ArgumentOutOfRangeException => StatusCodes.Status400BadRequest,
             KeyNotFoundException => StatusCodes.Status404NotFound,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
     }

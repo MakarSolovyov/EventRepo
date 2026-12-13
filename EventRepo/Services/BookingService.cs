@@ -1,4 +1,5 @@
-﻿using EventRepo.Interfaces;
+﻿using EventRepo.Exceptions;
+using EventRepo.Interfaces;
 using EventRepo.Models;
 using System.Collections.Concurrent;
 
@@ -8,6 +9,8 @@ namespace EventRepo.Services
     {
         private readonly ConcurrentDictionary<Guid, Booking> _bookings = new();
         private readonly IEventService _eventService;
+
+        private readonly object _bookingLock = new();
 
         public BookingService(IEventService eventService)
         {
@@ -26,15 +29,23 @@ namespace EventRepo.Services
 
         public Task<Booking?> CreateBookingAsync(Guid eventId)
         {
-            if (_eventService.GetEventById(eventId) is null)
-                return Task.FromResult<Booking?>(null);
-            
-            var newBooking = new Booking(eventId);
+            lock (_bookingLock)
+            {
+                var ev = _eventService.GetEventById(eventId);
+                if (ev is null)
+                    return Task.FromResult<Booking?>(null);
 
-            if (_bookings.TryAdd(newBooking.Id, newBooking))
-                return Task.FromResult<Booking?>(newBooking);
+                if (!ev.TryReserveSeats())
+                    throw new NoAvailableSeatsException();
 
-            throw new InvalidOperationException("Не удалось сгенерировать уникальный идентификатор брони.");
+                var newBooking = new Booking(eventId);
+
+                if (_bookings.TryAdd(newBooking.Id, newBooking))
+                    return Task.FromResult<Booking?>(newBooking);
+
+                ev.ReleaseSeats();
+                throw new InvalidOperationException("Не удалось сгенерировать уникальный идентификатор брони.");
+            }
         }
 
         public Task<Booking?> GetBookingByIdAsync(Guid bookingId)
