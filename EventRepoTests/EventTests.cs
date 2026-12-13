@@ -17,19 +17,22 @@ namespace EventRepoTests
                     "Новое событие 1",
                     "Описание события 1",
                     new DateTime(2026, 1, 1, 10, 0, 0),
-                    new DateTime(2026, 1, 1, 11, 0, 0)),
+                    new DateTime(2026, 1, 1, 11, 0, 0),
+                    10),
                 new Event(
                     Guid.Parse("c4e2a8b6-1f3d-4a9e-8b7c-5d2e6f1a3c9b"),
                     "Новое событие 2",
                     "Описание события 2",
                     new DateTime(2026, 1, 1, 11, 0, 0),
-                    new DateTime(2026, 1, 1, 12, 0, 0)),
+                    new DateTime(2026, 1, 1, 12, 0, 0),
+                    10),
                 new Event(
                     Guid.Parse("2a8f5c1e-9d4b-4f7a-b3e6-8c1d5a2f7e4b"),
                     "Новое событие 3",
                     "Описание события 3",
                     new DateTime(2026, 1, 1, 12, 0, 0),
-                    new DateTime(2026, 1, 1, 13, 0, 0))
+                    new DateTime(2026, 1, 1, 13, 0, 0),
+                    10)
             ];
 
             _eventService = new EventService(events);
@@ -44,7 +47,8 @@ namespace EventRepoTests
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
             var expectedTitle = "Новое событие";
 
@@ -74,19 +78,22 @@ namespace EventRepoTests
                     "Новое событие 1",
                     "Описание события 1",
                     new DateTime(2026, 1, 1, 10, 0, 0),
-                    new DateTime(2026, 1, 1, 11, 0, 0)),
+                    new DateTime(2026, 1, 1, 11, 0, 0),
+                    10),
                 new Event(
                     Guid.Parse("c4e2a8b6-1f3d-4a9e-8b7c-5d2e6f1a3c9b"),
                     "Новое событие 2",
                     "Описание события 2",
                     new DateTime(2026, 1, 1, 11, 0, 0),
-                    new DateTime(2026, 1, 1, 12, 0, 0)),
+                    new DateTime(2026, 1, 1, 12, 0, 0),
+                    10),
                 new Event(
                     Guid.Parse("2a8f5c1e-9d4b-4f7a-b3e6-8c1d5a2f7e4b"),
                     "Новое событие 3",
                     "Описание события 3",
                     new DateTime(2026, 1, 1, 12, 0, 0),
-                    new DateTime(2026, 1, 1, 13, 0, 0))
+                    new DateTime(2026, 1, 1, 13, 0, 0),
+                    10)
             };
 
             // Act
@@ -108,7 +115,8 @@ namespace EventRepoTests
                     "Новое событие 1",
                     "Описание события 1",
                     new DateTime(2026, 1, 1, 10, 0, 0),
-                    new DateTime(2026, 1, 1, 11, 0, 0));
+                    new DateTime(2026, 1, 1, 11, 0, 0),
+                    10);
 
             // Act
             var result = _eventService.GetEventById(expectedEvent.Id);
@@ -140,13 +148,15 @@ namespace EventRepoTests
                     "Новое событие 1",
                     "Описание события 1",
                     new DateTime(2026, 1, 1, 10, 0, 0),
-                    new DateTime(2026, 1, 1, 11, 0, 0));
+                    new DateTime(2026, 1, 1, 11, 0, 0),
+                    10);
             var expectedEventUpdateInfo = new EventDTO()
             {
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
 
             // Act
@@ -169,7 +179,8 @@ namespace EventRepoTests
                 Title = "Новое событие",
                 Description = "Описание события",
                 StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                TotalSeats = 10
             };
 
             // Act
@@ -262,7 +273,8 @@ namespace EventRepoTests
                     Title = $"Новое событие {i}",
                     Description = $"Описание события {i}",
                     StartAt = new DateTime(2026, 1, 1, 10, 0, 0),
-                    EndAt = new DateTime(2026, 1, 1, 13, 0, 0)
+                    EndAt = new DateTime(2026, 1, 1, 13, 0, 0),
+                    TotalSeats = 10
                 });
             }
             var expectedTotalCount = 14;

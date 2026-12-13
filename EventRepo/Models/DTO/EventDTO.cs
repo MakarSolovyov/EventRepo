@@ -31,6 +31,12 @@ namespace EventRepo.Models.DTO
         public DateTime? EndAt { get; set; }
 
         /// <summary>
+        /// Общее количество мест на событии
+        /// </summary>
+        [Required(ErrorMessage = "Общее количество мест на событии обязательно для заполнения")]
+        public int? TotalSeats { get; set; }
+
+        /// <summary>
         /// Метод валидации введенных данных по событию
         /// </summary>
         /// <param name="validationContext">Контекст валидации,который содержит информацию 
@@ -44,6 +50,13 @@ namespace EventRepo.Models.DTO
                 yield return new ValidationResult(
                     "Время начала события должно быть раньше времени завершения",
                     new[] { nameof(StartAt), nameof(EndAt) });
+            }
+
+            if (TotalSeats <= 0) 
+            {
+                yield return new ValidationResult(
+                    "Общее количество мест на событии должно быть больше нуля",
+                    new[] { nameof(TotalSeats) });
             }
         }
     }

@@ -111,7 +111,8 @@ namespace EventRepo.Services
                 eventDTO.Title,
                 eventDTO.Description,
                 eventDTO.StartAt.Value,
-                eventDTO.EndAt.Value);
+                eventDTO.EndAt.Value,
+                eventDTO.TotalSeats.Value);
         }
     }
 }

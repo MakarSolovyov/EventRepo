@@ -1,4 +1,5 @@
-﻿using EventRepo.Interfaces;
+﻿using EventRepo.Exceptions;
+using EventRepo.Interfaces;
 using EventRepo.Models;
 using EventRepo.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
@@ -165,6 +166,7 @@ namespace EventRepo.Controllers
         [ProducesResponseType(typeof(ApiResult<Booking>), StatusCodes.Status202Accepted)]
         [ProducesResponseType(typeof(ApiResult), StatusCodes.Status500InternalServerError)]
         [ProducesResponseType(typeof(ApiResult), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ApiResult), StatusCodes.Status409Conflict)]
         [Produces("application/json")]
         [HttpPost("{eventId:Guid}/book")]
         public async Task<ActionResult<ApiBaseResult>> CreateBooking([FromRoute] Guid eventId)
@@ -204,6 +206,17 @@ namespace EventRepo.Controllers
                         Success = false,
                         StatusCode = HttpStatusCode.InternalServerError,
                         Message = "Не удалось создать бронь: сгенерированный идентфиикатор уже существует"
+                    });
+            }
+            catch (NoAvailableSeatsException)
+            {
+                return StatusCode(
+                    StatusCodes.Status409Conflict,
+                    new ApiResult
+                    {
+                        Success = false,
+                        StatusCode = HttpStatusCode.Conflict,
+                        Message = "Не удалось создать бронь: нет свободных мест в событии"
                     });
             }
         }
